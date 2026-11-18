@@ -38,6 +38,18 @@ class LoanInstallmentRepository extends ServiceEntityRepository
         return $this->count([]);
     }
 
+    public function findAllPendingInstallments(int $loanId): array
+    {
+        return $this->createQueryBuilder("i")
+            ->andWhere("i.loan = :loan")
+            ->andWhere("i.status IN (:statuses)")
+            ->setParameter("loan", $loanId)
+            ->setParameter("statuses", ["PENDIENTE", "PARCIAL"])
+            ->orderBy("i.installmentNumber", "ASC")
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findNextPendingInstallment(int $loanId): ?LoanInstallment
     {
         return $this->createQueryBuilder("i")
