@@ -67,10 +67,13 @@ class LoanPaymentDistributionServiceTest extends TestCase
         self::assertSame(3, $result['updatedInstallments']);
     }
 
-    public function testReturnsUnusedSurplus(): void
+    public function testRejectsPaymentAbovePendingDebt(): void
     {
-        $first = $this->createInstallmentStub(1, '100.00', '0.00');
-        $second = $this->createInstallmentStub(2, '100.00', '0.00');
+        $first = $this->createInstallment(1, '100.00', '0.00');
+        $second = $this->createInstallment(2, '100.00', '0.00');
+
+        $first->expects(self::never())->method('setPaidAmount');
+        $second->expects(self::never())->method('setPaidAmount');
 
         $repository = $this->createStub(LoanInstallmentRepository::class);
         $repository->method('findAllPendingInstallments')
@@ -78,10 +81,10 @@ class LoanPaymentDistributionServiceTest extends TestCase
 
         $service = new LoanPaymentDistributionService($repository);
 
-        $result = $service->distribute(10, 250.00);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('El pago supera la deuda pendiente');
 
-        self::assertSame('200.00', $result['distributed']);
-        self::assertSame('50.00', $result['surplus']);
+        $service->distribute(10, 250.00);
     }
 
     public function testRejectsZeroPayment(): void
@@ -164,5 +167,32 @@ class LoanPaymentDistributionServiceTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $service->distribute(10, INF);
     }
+
+
+    public function testRejectsSurplusWithoutModifyingInstallments(): void
+    {
+        $first = $this->createInstallment(1, '100.00', '0.00');
+        $second = $this->createInstallment(2, '100.00', '0.00');
+
+        $first->expects(self::never())->method('setPaidAmount');
+        $first->expects(self::never())->method('setStatus');
+        $first->expects(self::never())->method('setPaidAt');
+
+        $second->expects(self::never())->method('setPaidAmount');
+        $second->expects(self::never())->method('setStatus');
+        $second->expects(self::never())->method('setPaidAt');
+
+        $repository = $this->createStub(LoanInstallmentRepository::class);
+        $repository->method('findAllPendingInstallments')
+            ->willReturn([$first, $second]);
+
+        $service = new LoanPaymentDistributionService($repository);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('El pago supera la deuda pendiente');
+
+        $service->distribute(10, 250.00);
+    }
+
 
 }

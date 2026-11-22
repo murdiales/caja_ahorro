@@ -4,7 +4,7 @@ namespace App\Service;
 
 use App\Entity\Account;
 use App\Entity\Transaction;
-use App\Repository\LoanInstallmentRepository;
+use App\Service\Loan\LoanPaymentDistributionService;
 use App\Repository\LoanRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
@@ -12,8 +12,8 @@ class TransactionService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private LoanInstallmentRepository $loanInstallmentRepository,
-        private LoanRepository $loanRepository
+        private LoanRepository $loanRepository,
+        private LoanPaymentDistributionService $loanPaymentDistributionService
     )
     {
     }
@@ -34,63 +34,34 @@ class TransactionService
             $description === '301-Pago cuota préstamo'
             && $loanId
         ) {
+            $loan = $this->loanRepository->find((int) $loanId);
 
-            $installment =
-                $this->loanInstallmentRepository
-                    ->findNextPendingInstallment($loanId);
-
-            if (!$installment) {
-                throw new Exception("NO ENCONTRO CUOTA PARA LOAN ID " . $loanId);
-            }
-
-
-
-            if (!$installment) {
-                throw new \Exception(
-                    'NO ENCONTRO CUOTA PARA LOAN ID ' . $loanId
+            if (!$loan) {
+                throw new \RuntimeException(
+                    'No existe el préstamo ID ' . $loanId
                 );
             }
 
+            $this->entityManager->lock(
+                $loan,
+                \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE
+            );
 
-            if ($installment) {
-
-                $currentPaid =
-                    (float) $installment->getPaidAmount();
-
-                $installmentAmount =
-                    (float) $installment->getInstallmentAmount();
-
-                $newPaid =
-                    $currentPaid + $amount;
-
-                $remaining =
-                    $installmentAmount - $newPaid;
-
-                $installment->setPaidAmount(
-                    number_format(
-                        min($newPaid, $installmentAmount),
-                        2,
-                        '.',
-                        ''
-                    )
+            if (
+                !$loan->getAccount()
+                || (int) $loan->getAccount()->getId()
+                    !== (int) $account->getId()
+            ) {
+                throw new \RuntimeException(
+                    'El préstamo no pertenece a la cuenta seleccionada.'
                 );
-
-
-                if ($remaining > 0) {
-
-                    $installment->setStatus('PARCIAL');
-
-                } else {
-
-                    $installment->setStatus('PAGADO');
-
-                    $installment->setPaidAt(
-                        new \DateTimeImmutable()
-                    );
-                }
             }
+
+            $this->loanPaymentDistributionService->distribute(
+                (int) $loanId,
+                $amount
+            );
         }
-
 
         $newBalance = (float) $account->getCurrentBalance() + $amount;
             $account->setCurrentBalance((string) $newBalance);

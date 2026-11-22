@@ -23,53 +23,33 @@ class LoanPaymentDistributionService
     public function distribute(int $loanId, float $amount): array
     {
         if ($loanId <= 0) {
-            throw new InvalidArgumentException(
-                'El identificador del préstamo no es válido.'
-            );
+            throw new InvalidArgumentException('Identificador de préstamo inválido.');
         }
 
         if (!is_finite($amount) || $amount <= 0) {
-            throw new InvalidArgumentException(
-                'El pago debe ser mayor que cero.'
-            );
+            throw new InvalidArgumentException('El pago debe ser mayor que cero.');
         }
 
-        $remainingCents = $this->toCents(
+        $receivedCents = $this->toCents(
             number_format($amount, 2, '.', '')
         );
-
-        if ($remainingCents <= 0) {
-            throw new InvalidArgumentException(
-                'El pago debe ser mayor que cero.'
-            );
-        }
 
         $installments = $this->loanInstallmentRepository
             ->findAllPendingInstallments($loanId);
 
         if (!$installments) {
-            throw new RuntimeException(
-                'No existen cuotas pendientes para este préstamo.'
-            );
+            throw new RuntimeException('No existen cuotas pendientes.');
         }
 
-        $distributedCents = 0;
-        $updatedInstallments = 0;
-        $allocations = [];
+        // FASE 1: validar todas las cuotas sin modificarlas.
+        $validated = [];
+        $totalPendingCents = 0;
 
         foreach ($installments as $installment) {
-            if ($remainingCents <= 0) {
-                break;
-            }
-
             $installmentCents = $this->toCents(
                 $installment->getInstallmentAmount()
             );
-
-            $paidCents = $this->toCents(
-                $installment->getPaidAmount()
-            );
-
+            $paidCents = $this->toCents($installment->getPaidAmount());
             $pendingCents = $installmentCents - $paidCents;
 
             if ($pendingCents < 0) {
@@ -82,22 +62,44 @@ class LoanPaymentDistributionService
                 continue;
             }
 
-            $appliedCents = min(
-                $remainingCents,
-                $pendingCents
-            );
+            $validated[] = [
+                'entity' => $installment,
+                'installmentCents' => $installmentCents,
+                'paidCents' => $paidCents,
+                'pendingCents' => $pendingCents,
+            ];
 
-            $newPaidCents = $paidCents + $appliedCents;
+            $totalPendingCents += $pendingCents;
+        }
+
+        if ($receivedCents > $totalPendingCents) {
+            throw new InvalidArgumentException(
+                'El pago supera la deuda pendiente.'
+            );
+        }
+
+        // FASE 2: modificar cuotas solo después de validar todo.
+        $remainingCents = $receivedCents;
+        $distributedCents = 0;
+        $updatedInstallments = 0;
+        $allocations = [];
+
+        foreach ($validated as $item) {
+            if ($remainingCents <= 0) {
+                break;
+            }
+
+            $installment = $item['entity'];
+            $appliedCents = min($remainingCents, $item['pendingCents']);
+            $newPaidCents = $item['paidCents'] + $appliedCents;
 
             $installment->setPaidAmount(
                 number_format($newPaidCents / 100, 2, '.', '')
             );
 
-            if ($newPaidCents >= $installmentCents) {
+            if ($newPaidCents >= $item['installmentCents']) {
                 $installment->setStatus('PAGADO');
-                $installment->setPaidAt(
-                    new DateTimeImmutable()
-                );
+                $installment->setPaidAt(new DateTimeImmutable());
             } else {
                 $installment->setStatus('PARCIAL');
             }
@@ -108,44 +110,21 @@ class LoanPaymentDistributionService
 
             $allocations[] = [
                 'installmentId' => $installment->getId(),
-                'amount' => number_format(
-                    $appliedCents / 100,
-                    2,
-                    '.',
-                    ''
-                ),
+                'amount' => number_format($appliedCents / 100, 2, '.', ''),
                 'status' => $installment->getStatus(),
             ];
         }
 
         return [
             'loanId' => $loanId,
-            'received' => number_format(
-                $this->toCents(number_format($amount, 2, '.', '')) / 100,
-                2,
-                '.',
-                ''
-            ),
-            'distributed' => number_format(
-                $distributedCents / 100,
-                2,
-                '.',
-                ''
-            ),
-            'surplus' => number_format(
-                $remainingCents / 100,
-                2,
-                '.',
-                ''
-            ),
+            'received' => number_format($receivedCents / 100, 2, '.', ''),
+            'distributed' => number_format($distributedCents / 100, 2, '.', ''),
+            'surplus' => '0.00',
             'updatedInstallments' => $updatedInstallments,
             'allocations' => $allocations,
         ];
     }
 
-    /**
-     * Convierte importes decimales a centavos sin cálculos flotantes.
-     */
     private function toCents(?string $value): int
     {
         $value = trim($value ?? '');
