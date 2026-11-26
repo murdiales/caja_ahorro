@@ -89,8 +89,10 @@ class TransactionService
             $this->entityManager->commit();
 
             return $transaction;
-        } catch (Exception $e) {
-            $this->entityManager->rollback();
+        } catch (\Throwable $e) {
+            if ($this->entityManager->getConnection()->isTransactionActive()) {
+                $this->entityManager->rollback();
+            }
             throw $e;
         }
     }
@@ -125,8 +127,10 @@ class TransactionService
             $this->entityManager->commit();
 
             return $transaction;
-        } catch (Exception $e) {
-            $this->entityManager->rollback();
+        } catch (\Throwable $e) {
+            if ($this->entityManager->getConnection()->isTransactionActive()) {
+                $this->entityManager->rollback();
+            }
             throw $e;
         }
     }
