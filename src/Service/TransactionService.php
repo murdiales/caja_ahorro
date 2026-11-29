@@ -27,7 +27,8 @@ class TransactionService
             throw new Exception('El monto a depositar debe ser mayor a cero.');
         }
 
-        $this->entityManager->beginTransaction();
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
         try {
             
         if (
@@ -86,12 +87,12 @@ class TransactionService
 
             $this->entityManager->persist($transaction);
             $this->entityManager->flush();
-            $this->entityManager->commit();
+            $connection->commit();
 
             return $transaction;
         } catch (\Throwable $e) {
             if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollback();
+                $connection->rollBack();
             }
             throw $e;
         }
@@ -111,7 +112,8 @@ class TransactionService
             throw new Exception('Saldo insuficiente para realizar el retiro.');
         }
 
-        $this->entityManager->beginTransaction();
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
         try {
             $newBalance = $currentBalance - $amount;
             $account->setCurrentBalance((string) $newBalance);
@@ -124,12 +126,12 @@ class TransactionService
 
             $this->entityManager->persist($transaction);
             $this->entityManager->flush();
-            $this->entityManager->commit();
+            $connection->commit();
 
             return $transaction;
         } catch (\Throwable $e) {
             if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->rollback();
+                $connection->rollBack();
             }
             throw $e;
         }
