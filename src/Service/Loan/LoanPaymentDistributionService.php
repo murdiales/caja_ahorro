@@ -115,11 +115,13 @@ class LoanPaymentDistributionService
             ];
         }
 
+        $surplusCents = $receivedCents - $distributedCents;
+
         return [
             'loanId' => $loanId,
             'received' => number_format($receivedCents / 100, 2, '.', ''),
             'distributed' => number_format($distributedCents / 100, 2, '.', ''),
-            'surplus' => '0.00',
+            'surplus' => number_format($surplusCents / 100, 2, '.', ''),
             'updatedInstallments' => $updatedInstallments,
             'allocations' => $allocations,
         ];
