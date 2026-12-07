@@ -326,8 +326,7 @@ final class LoanController extends AbstractController
     }
 
 
-    #[Route('/loan/{id}', name: 'loan_view')]
-    #[Route('/loan/{id}', name: 'loan_view')]
+    #[Route('/{id}', name: 'loan_view', requirements: ['id' => '\d+'])]
     public function viewLoan(Loan $loan): Response
     {
         return $this->render('loan/view.html.twig', [
@@ -335,14 +334,14 @@ final class LoanController extends AbstractController
         ]);
     }
 
-    #[Route('/loan/{id}/notify', name: 'loan_notify')]
+    #[Route('/{id}/notify', name: 'loan_notify')]
     public function notifyLoan(Loan $loan): Response
     {
         return new Response(
             'Notificar préstamo #' . $loan->getId()
         );
     }
-    #[Route('/loan/{id}/schedule', name: 'loan_schedule')]
+    #[Route('/{id}/schedule', name: 'loan_schedule')]
     public function scheduleLoan(
         Loan $loan,
         LoanInstallmentRepository $installmentRepository
@@ -358,7 +357,7 @@ final class LoanController extends AbstractController
         ]);
     }
 
-    #[Route('/loan/{id}/pay', name: 'loan_pay')]
+    #[Route('/{id}/pay', name: 'loan_pay')]
     public function payLoan(
         Loan $loan
     ): Response

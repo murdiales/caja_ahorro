@@ -1,0 +1,320 @@
+===== TRANSACTION SERVICE =====
+<?php
+
+namespace App\Service;
+
+use App\Entity\Account;
+use App\Entity\Transaction;
+use App\Service\Loan\LoanPaymentDistributionService;
+use App\Repository\LoanRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+class TransactionService
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private LoanRepository $loanRepository,
+        private LoanPaymentDistributionService $loanPaymentDistributionService
+    )
+    {
+    }
+
+    /**
+     * Registra un Depósito en la Cuenta
+     */
+    public function deposit(Account $account, float $amount, ?string $description = null, ?\DateTimeInterface $transactionDate = null, ?int $loanId = null): Transaction
+    {
+        if ($amount <= 0) {
+            throw new Exception('El monto a depositar debe ser mayor a cero.');
+        }
+
+        $this->entityManager->beginTransaction();
+        try {
+            
+        if (
+            $description === '301-Pago cuota préstamo'
+            && $loanId
+        ) {
+            $loan = $this->loanRepository->find((int) $loanId);
+
+            if (!$loan) {
+                throw new \RuntimeException(
+                    'No existe el préstamo ID ' . $loanId
+                );
+            }
+
+            $this->entityManager->lock(
+                $loan,
+                \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE
+            );
+
+            if (
+                !$loan->getAccount()
+                || (int) $loan->getAccount()->getId()
+                    !== (int) $account->getId()
+            ) {
+                throw new \RuntimeException(
+                    'El préstamo no pertenece a la cuenta seleccionada.'
+                );
+            }
+
+            $this->loanPaymentDistributionService->distribute(
+                (int) $loanId,
+                $amount
+            );
+        }
+
+        $newBalance = (float) $account->getCurrentBalance() + $amount;
+            $account->setCurrentBalance((string) $newBalance);
+
+            if (!$transactionDate) {$transactionDate = new \DateTime();
+            }
+
+            $effectiveDate = new \DateTime($transactionDate->format('Y-m') . '-28'
+            );
+
+            $transaction = new Transaction();
+            $transaction->setAccount($account);
+            $transaction->setType('DEPOSIT');
+            $transaction->setAmount((string) $amount);
+            $transaction->setDescription($description ?? 'Depósito a cuenta');
+
+            $transaction->setTransactionDate($transactionDate
+            );
+
+            $transaction->setEffectiveDate($effectiveDate
+            );
+
+            $this->entityManager->persist($transaction);
+            $this->entityManager->flush();
+            $this->entityManager->commit();
+
+            return $transaction;
+        } catch (\Throwable $e) {
+            if ($this->entityManager->getConnection()->isTransactionActive()) {
+                $this->entityManager->rollback();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Registra un Retiro de la Cuenta
+     */
+    public function withdraw(Account $account, float $amount, ?string $description = null): Transaction
+    {
+        if ($amount <= 0) {
+            throw new Exception('El monto a retirar debe ser mayor a cero.');
+        }
+
+        $currentBalance = (float) $account->getCurrentBalance();
+        if ($amount > $currentBalance) {
+            throw new Exception('Saldo insuficiente para realizar el retiro.');
+        }
+
+        $this->entityManager->beginTransaction();
+        try {
+            $newBalance = $currentBalance - $amount;
+            $account->setCurrentBalance((string) $newBalance);
+
+            $transaction = new Transaction();
+            $transaction->setAccount($account);
+            $transaction->setType('WITHDRAWAL');
+            $transaction->setAmount((string) $amount);
+            $transaction->setDescription($description ?? 'Retiro de cuenta');
+
+            $this->entityManager->persist($transaction);
+            $this->entityManager->flush();
+            $this->entityManager->commit();
+
+            return $transaction;
+        } catch (\Throwable $e) {
+            if ($this->entityManager->getConnection()->isTransactionActive()) {
+                $this->entityManager->rollback();
+            }
+            throw $e;
+        }
+    }
+}
+===== PAYMENT DISTRIBUTION =====
+<?php
+
+namespace App\Service\Loan;
+
+use App\Repository\LoanInstallmentRepository;
+use DateTimeImmutable;
+use InvalidArgumentException;
+use RuntimeException;
+
+class LoanPaymentDistributionService
+{
+    public function __construct(
+        private LoanInstallmentRepository $loanInstallmentRepository
+    ) {
+    }
+
+    /**
+     * Distribuye un pago entre todas las cuotas pendientes.
+     *
+     * No ejecuta flush ni administra transacciones.
+     * La persistencia corresponde al servicio principal.
+     */
+    public function distribute(int $loanId, float $amount): array
+    {
+        if ($loanId <= 0) {
+            throw new InvalidArgumentException('Identificador de préstamo inválido.');
+        }
+
+        if (!is_finite($amount) || $amount <= 0) {
+            throw new InvalidArgumentException('El pago debe ser mayor que cero.');
+        }
+
+        $receivedCents = $this->toCents(
+            number_format($amount, 2, '.', '')
+        );
+
+        $installments = $this->loanInstallmentRepository
+            ->findAllPendingInstallments($loanId);
+
+        if (!$installments) {
+            throw new RuntimeException('No existen cuotas pendientes.');
+        }
+
+        // FASE 1: validar todas las cuotas sin modificarlas.
+        $validated = [];
+        $totalPendingCents = 0;
+
+        foreach ($installments as $installment) {
+            $installmentCents = $this->toCents(
+                $installment->getInstallmentAmount()
+            );
+            $paidCents = $this->toCents($installment->getPaidAmount());
+            $pendingCents = $installmentCents - $paidCents;
+
+            if ($pendingCents < 0) {
+                throw new RuntimeException(
+                    'Una cuota tiene un pago superior a su importe.'
+                );
+            }
+
+            if ($pendingCents === 0) {
+                continue;
+            }
+
+            $validated[] = [
+                'entity' => $installment,
+                'installmentCents' => $installmentCents,
+                'paidCents' => $paidCents,
+                'pendingCents' => $pendingCents,
+            ];
+
+            $totalPendingCents += $pendingCents;
+        }
+
+        if ($receivedCents > $totalPendingCents) {
+            throw new InvalidArgumentException(
+                'El pago supera la deuda pendiente.'
+            );
+        }
+
+        // FASE 2: modificar cuotas solo después de validar todo.
+        $remainingCents = $receivedCents;
+        $distributedCents = 0;
+        $updatedInstallments = 0;
+        $allocations = [];
+
+        foreach ($validated as $item) {
+            if ($remainingCents <= 0) {
+                break;
+            }
+
+            $installment = $item['entity'];
+            $appliedCents = min($remainingCents, $item['pendingCents']);
+            $newPaidCents = $item['paidCents'] + $appliedCents;
+
+            $installment->setPaidAmount(
+                number_format($newPaidCents / 100, 2, '.', '')
+            );
+
+            if ($newPaidCents >= $item['installmentCents']) {
+                $installment->setStatus('PAGADO');
+                $installment->setPaidAt(new DateTimeImmutable());
+            } else {
+                $installment->setStatus('PARCIAL');
+            }
+
+            $remainingCents -= $appliedCents;
+            $distributedCents += $appliedCents;
+            $updatedInstallments++;
+
+            $allocations[] = [
+                'installmentId' => $installment->getId(),
+                'amount' => number_format($appliedCents / 100, 2, '.', ''),
+                'status' => $installment->getStatus(),
+            ];
+        }
+
+        return [
+            'loanId' => $loanId,
+            'received' => number_format($receivedCents / 100, 2, '.', ''),
+            'distributed' => number_format($distributedCents / 100, 2, '.', ''),
+            'surplus' => '0.00',
+            'updatedInstallments' => $updatedInstallments,
+            'allocations' => $allocations,
+        ];
+    }
+
+    private function toCents(?string $value): int
+    {
+        $value = trim($value ?? '');
+
+        if (!preg_match('/^\d+(?:\.\d{1,2})?$/', $value)) {
+            throw new RuntimeException(
+                'Se encontró un importe monetario inválido: ' . $value
+            );
+        }
+
+        [$units, $decimals] = array_pad(
+            explode('.', $value, 2),
+            2,
+            ''
+        );
+
+        return ((int) $units * 100)
+            + (int) str_pad($decimals, 2, '0');
+    }
+}
+===== TESTS =====
+tests/bootstrap.php
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php
+===== ENTITIES =====
+src/Entity/Account.php
+src/Entity/Document.php
+src/Entity/EmailLog.php
+src/Entity/.gitignore
+src/Entity/InterestAccrual.php
+src/Entity/InterestGenerationLog.php
+src/Entity/InterestRateConfig.php
+src/Entity/LoanInstallment.php
+src/Entity/LoanInstallment.php.before_paid_amount
+src/Entity/Loan.php
+src/Entity/MonthlyBalanceLog.php
+src/Entity/ResetPasswordRequest.php
+src/Entity/SystemConfig.php
+src/Entity/Transaction.php
+src/Entity/User.php
+===== DISTRIBUTION REFERENCES =====
+src/Service/TransactionService.php:7:use App\Service\Loan\LoanPaymentDistributionService;
+src/Service/TransactionService.php:16:        private LoanPaymentDistributionService $loanPaymentDistributionService
+src/Service/TransactionService.php:60:            $this->loanPaymentDistributionService->distribute(
+src/Service/Loan/LoanPaymentDistributionService.php:10:class LoanPaymentDistributionService
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:7:use App\Service\Loan\LoanPaymentDistributionService;
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:10:class LoanPaymentDistributionServiceTest extends TestCase
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:60:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:82:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:94:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:120:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:146:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:156:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:165:        $service = new LoanPaymentDistributionService($repository);
+tests/Service/Loan/LoanPaymentDistributionServiceTest.php:189:        $service = new LoanPaymentDistributionService($repository);

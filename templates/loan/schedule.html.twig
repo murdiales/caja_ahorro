@@ -94,6 +94,11 @@
                    📋 Ver Préstamo
                 </a>
 
+        <a href="{{ path('app_transaction_deposit', { 'account_id': loan.account.id, 'loan_id': loan.id }) }}"
+           class="btn btn-success me-2">
+            💵 Registrar Pago
+        </a>
+
                 <a href="/loan/history"
                    class="btn btn-secondary">
                    ↩ Volver al Historial

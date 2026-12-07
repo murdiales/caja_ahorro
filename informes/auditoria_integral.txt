@@ -1,0 +1,49 @@
+AUDITORIA ERP
+Wed Nov 25 08:53:14 PM -05 2026
+On branch dashboard_v3_estable
+Your branch is ahead of 'origin/dashboard_v3_estable' by 6 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   composer.json
+	modified:   composer.lock
+	modified:   config/bundles.php
+	modified:   symfony.lock
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	backups/LoanPaymentDistributionServiceTest_antes_seguridad_20261120_204544.php
+	backups/LoanPaymentDistributionServiceTest_pre_excedentes_20261120_213911.php
+	backups/LoanPaymentDistributionServiceTest_pre_excedentes_20261122_080820.php
+	backups/LoanPaymentDistributionServiceTest_pre_validacion_final_20261120_215149.php
+	backups/LoanPaymentDistributionService_antes_seguridad_20261120_204537.php
+	backups/LoanPaymentDistributionService_pre_dos_fases_20261120_214058.php
+	backups/LoanPaymentDistributionService_pre_excedentes_20261120_213917.php
+	backups/LoanPaymentDistributionService_pre_excedentes_20261122_080825.php
+	backups/LoanPaymentDistributionService_pre_fix_20261120_223802.php
+	backups/LoanPaymentDistributionService_pre_validacion_final_20261120_215144.php
+	backups/TransactionService_antes_integracion_final_20261120_204531.php
+	backups/TransactionService_pre_integracion_20261122_082649.php
+	backups/TransactionService_pre_integracion_20261122_085048.php
+	backups/TransactionService_pre_integracion_301_20261119_102646.php
+	backups/TransactionService_pre_integracion_301_20261120_224440.php
+	backups/TransactionService_pre_integracion_final_20261120_225100.php
+	backups/TransactionService_pre_integracion_segura_20261122_083722.php
+	backups/TransactionService_pre_throwable_20261125_193219.php
+	backups/env_test_pre_database_20261122_100509
+	informes/
+	src/DataFixtures/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PHPUnit 12.5.32 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /var/www/caja_ahorro_dev/phpunit.dist.xml
+
+........                                                            8 / 8 (100%)
+
+Time: 00:00.037, Memory: 18.00 MB
+
+[30;42mOK (8 tests, 34 assertions)[0m

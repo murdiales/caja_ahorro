@@ -133,6 +133,7 @@
     </div>
 </div>
 <script>
+const PRESELECTED_LOAN_ID = "{{ selectedLoanId|default('' ) }}";
 document.addEventListener("DOMContentLoaded", function() {
 
     const reason = document.getElementById("description");
@@ -149,6 +150,9 @@ document.addEventListener("DOMContentLoaded", function() {
             .then(loans => {
 
                 loanSelect.innerHTML = "";
+
+            const preselectedLoan = PRESELECTED_LOAN_ID;
+
 
                 const defaultOption = document.createElement("option");
                 defaultOption.value = "";

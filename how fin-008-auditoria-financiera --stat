@@ -1,0 +1,40 @@
+[33m040d3ca[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdashboard_v3_estable[m[33m, [m[1;32mbackup_antes_integracion_financiera[m[33m)[m security: excluir credenciales de pruebas y robustecer rollback
+[33m53745f8[m feat: integrar distribucion automatica de pagos en movimiento 301
+[33mf30b9b7[m feat: agregar servicio de distribucion de pagos de prestamos
+[33m5cb12ec[m backup: TransactionService antes de mejorar movimiento 301
+[33ma61474a[m backup: preparar distribucion automatica de pagos multiples
+[33mcabb231[m backup: proteger estado previo a mejoras de pagos multiples
+[33m003f075[m[33m ([m[1;31morigin/dashboard_v3_estable[m[33m)[m feat(loans): completar flujo 301 de pago de cuotas
+[33m4bea8b9[m Base pagos prestamos preparada con paid_amount y cuotas pendientes
+[33mdbe6b51[m[33m ([m[1;33mtag: [m[1;33mselector_prestamos_v1[m[33m)[m Selector de prestamos por cuenta para pagos 301
+[33m868cd6e[m Prestamos: solicitudes, aprobacion, rechazo, cuotas e integracion inicial ventanilla
+[33ma91a146[m Prestamos dashboard KPI filtros amortizacion accion pagar
+[33m2c743d6[m[33m ([m[1;33mtag: [m[1;33mprestamos_kpi_v1[m[33m)[m Prestamos KPI filtros periodos dashboard pagos
+[33m2abd626[m Modulo de Prestamos funcional y estados normalizados
+[33m4ade481[m Recuperación base.html.twig y corrección módulo préstamos
+[33m313383f[m 2026-10-18 Corrige campo requestDate en LoanController
+[33m58443fa[m 2026-10-18 Recupera menu base desde PROD
+[33mb9c45f8[m[33m ([m[1;33mtag: [m[1;33mv1.1-dashboard-20261018-1747[m[33m)[m 2026-10-18 Corrige menu usuarios y sincroniza base con PROD
+[33mcb2edde[m 2026-10-18 Corrige enlace Nuevo Socio en menu
+[33mf8d2f64[m[33m ([m[1;33mtag: [m[1;33mv1.1-dashboard-20261018-0930[m[33m, [m[1;33mtag: [m[1;33mv1.0-dashboard-20261017-2015[m[33m)[m Dashboard Ejecutivo V1 estable
+[33mce2b495[m[33m ([m[1;32mdashboard_v2_limpio[m[33m)[m Elimina respaldo TAR.GZ del dashboard
+[33medec8e4[m Dashboard Ejecutivo V1 estable
+[33m187a955[m[33m ([m[1;33mtag: [m[1;33mv1.0-dashboard[m[33m, [m[1;33mtag: [m[1;33mv1-test[m[33m, [m[1;32mrescate_antes_pruebas[m[33m, [m[1;32mdashboard_v1_final[m[33m, [m[1;32mdashboard_v1_estable[m[33m)[m Excluye archivos de respaldo TAR.GZ
+[33m3739796[m Dashboard ejecutivo v1 con KPIs y graficos gerenciales
+[33m2e5b6ce[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/dashboard_v1_estable[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m Backup antes restauracion menu administrador
+[33m501c778[m Auditoria modulo prestamos integracion legacy identificada
+[33m17e726e[m[33m ([m[1;33mtag: [m[1;33mv0.6-prestamos-operativos[m[33m)[m Prestamos operativos creacion detalle amortizacion funcional
+[33mc96a204[m[33m ([m[1;33mtag: [m[1;33mv0.5.1-prestamos-debug[m[33m)[m Correccion flujo prestamos servicios controladores y rutas
+[33mdc9dc28[m[33m ([m[1;33mtag: [m[1;33mv0.5-prestamos-base[m[33m)[m Excluir archivos temporales de errores
+[33m2a74b3a[m Modulo de prestamos fase 1 simulador solicitudes detalle y amortizacion
+[33m91ba563[m[33m ([m[1;33mtag: [m[1;33mfin-008-auditoria-financiera[m[33m)[m FIN-003 auditoria financiera completada
+[33m3374d4c[m[33m ([m[1;33mtag: [m[1;33mfin-007-corte-financiero[m[33m)[m FIN-002 validar dia de corte financiero
+[33m482171d[m FIN-002 dia de corte configurable
+[33mf6e999f[m FIN-002 comando integrado con periodos financieros
+[33mf3f6652[m[33m ([m[1;33mtag: [m[1;33mfin-006-periodos-financieros[m[33m)[m FIN-002 integrar FinancialPeriodService
+[33me3751c3[m FIN-002 servicio de periodos financieros
+[33m36c5f13[m FIN-001 trazabilidad periodo financiero
+[33m970ce29[m[33m ([m[1;33mtag: [m[1;33mfin-005-capital-elegible[m[33m)[m FIN-001 capital elegible integrado
+[33mcd6566c[m FIN-001 actualizacion definicion capital elegible
+[33m5c2f2fa[m FIN-001 regla oficial de capital elegible
+[33mf69465b[m[33m ([m[1;33mtag: [m[1;33mfin-004-configuracion-financiera-funcional[m[33m)[m Modulo configuracion financiera funcional

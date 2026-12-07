@@ -42,6 +42,7 @@ final class TransactionController extends AbstractController
         }
 
         $selectedAccountId = $request->query->get('account_id');
+        $selectedLoanId = $request->query->get('loan_id');
 
         $reasons = [
             '101-Aporte ordinario',
@@ -111,6 +112,7 @@ final class TransactionController extends AbstractController
             'accounts' => $accounts,
             'reasons' => $reasons,
             'selectedAccountId' => $selectedAccountId,
+            'selectedLoanId' => $selectedLoanId,
         ]);
     }
 
@@ -134,6 +136,7 @@ final class TransactionController extends AbstractController
         }
 
         $selectedAccountId = $request->query->get('account_id');
+        $selectedLoanId = $request->query->get('loan_id');
 
         $reasons = [
             'Retiro',
@@ -181,6 +184,7 @@ final class TransactionController extends AbstractController
             'accounts' => $accounts,
             'reasons' => $reasons,
             'selectedAccountId' => $selectedAccountId,
+            'selectedLoanId' => $selectedLoanId,
         ]);
     }
 

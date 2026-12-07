@@ -1,0 +1,10 @@
+PHPUnit 12.5.32 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /var/www/caja_ahorro_dev/phpunit.dist.xml
+
+........                                                            8 / 8 (100%)
+
+Time: 00:00.014, Memory: 18.00 MB
+
+[30;42mOK (8 tests, 34 assertions)[0m
