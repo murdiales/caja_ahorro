@@ -86,7 +86,7 @@
             <div class="text-center mt-4">
 
                 <a
-                    href="/loan/loan/{{ loan.id }}/schedule"
+                    href="{{ path('loan_schedule', {'id': loan.id}) }}"
                     class="btn btn-success"
                 >
                     📄 Ver Tabla de Amortización

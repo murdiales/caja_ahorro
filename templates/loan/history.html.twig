@@ -47,10 +47,10 @@
                                 </td>
                                 <td class="small">{{ loan.requestDate|date('d/m/Y H:i') }}</td>
                     <td>
-                        <a href="/loan/loan/{{ loan.id }}" class="btn btn-sm btn-primary">👁 Ver</a>
-                        <a href="/loan/loan/{{ loan.id }}/notify" class="btn btn-sm btn-info">📧 Notificar</a>
+                        <a href="{{ path('loan_view', {'id': loan.id}) }}" class="btn btn-sm btn-primary">👁 Ver</a>
+                        <a href="{{ path('loan_notify', {'id': loan.id}) }}" class="btn btn-sm btn-info">📧 Notificar</a>
                         {% if loan.status == 'APROBADO' %}
-                            <a href="/loan/loan/{{ loan.id }}/schedule" class="btn btn-sm btn-success">📄 Tabla</a>
+                            <a href="{{ path('loan_schedule', {'id': loan.id}) }}" class="btn btn-sm btn-success">📄 Tabla</a>
                         {% endif %}
                     </td>
                             </tr>

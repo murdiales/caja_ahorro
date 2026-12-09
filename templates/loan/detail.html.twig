@@ -203,7 +203,7 @@
                         </td>
                         <td class="text-center">
                             {% if installment.status in ['PENDIENTE','SOLICITADO'] %}
-                                <a href="#" class="btn btn-sm btn-outline-success" title="Registrar pago">
+                                <a href="{{ path('app_transaction_deposit', {'account_id': loan.account.id, 'loan_id': loan.id}) }}" class="btn btn-sm btn-outline-success" title="Registrar pago">
                                     <i class="bi bi-cash-coin"></i> Pagar
                                 </a>
                             {% else %}
