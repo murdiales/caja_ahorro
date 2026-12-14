@@ -1,0 +1,761 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Informes Inteligentes
+<script>
+function filtrarPreguntasBanco() {
+    const filtro = document.getElementById('filtroCategoria');
+    const selector = document.getElementById('selectorPregunta');
+
+    if (!filtro || !selector) return;
+
+    selector.value = '';
+
+    Array.from(selector.options).forEach(function(opcion) {
+        if (!opcion.value) return;
+
+        opcion.hidden = filtro.value !== '' &&
+            opcion.dataset.categoria !== filtro.value;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const filtro = document.getElementById('filtroCategoria');
+
+    if (filtro) {
+        filtro.addEventListener('change', filtrarPreguntasBanco);
+    }
+});
+</script>
+
+
+<script>
+function eliminarPreguntaBanco() {
+
+    const selector = document.getElementById('selectorPregunta');
+
+    if (!selector || !selector.value) {
+        alert('Selecciona una pregunta para eliminar.');
+        return;
+    }
+
+    const opcion = selector.options[selector.selectedIndex];
+    const id = opcion.dataset.id;
+
+    if (!id) {
+        alert('No se encontro el identificador de la pregunta.');
+        return;
+    }
+
+    if (!confirm('¿Seguro que deseas eliminar esta pregunta del banco?')) {
+        return;
+    }
+
+    const formulario = document.getElementById('ir-form');
+
+    if (!formulario) {
+        alert('No se encontro el formulario.');
+        return;
+    }
+
+    let campoId = formulario.querySelector('[name="pregunta_id"]');
+
+    if (!campoId) {
+        campoId = document.createElement('input');
+        campoId.type = 'hidden';
+        campoId.name = 'pregunta_id';
+        formulario.appendChild(campoId);
+    }
+
+    campoId.value = id;
+
+    let accion = formulario.querySelector('[name="accion"][type="hidden"]');
+
+    if (!accion) {
+        accion = document.createElement('input');
+        accion.type = 'hidden';
+        accion.name = 'accion';
+        formulario.appendChild(accion);
+    }
+
+    accion.value = 'eliminar';
+
+    formulario.submit();
+}
+</script>
+
+
+
+
+{% endblock %}
+
+{% block body %}
+
+<style>
+.ir-card {
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.ir-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ir-report-title {
+    background: #212529;
+    color: white;
+    padding: 12px 16px;
+    font-weight: 600;
+}
+
+.ir-value {
+    font-size: 30px;
+    font-weight: 700;
+    color: #198754;
+}
+
+.ir-print-header {
+    display: none;
+}
+
+@media print {
+
+    @page {
+        size: A4;
+        margin: 15mm;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    #ir-print-area,
+    #ir-print-area * {
+        visibility: visible !important;
+    }
+
+    #ir-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+    }
+
+    .ir-print-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 25px;
+        border-bottom: 2px solid #212529;
+        padding-bottom: 15px;
+    }
+
+    .ir-print-header h2 {
+        font-size: 22px;
+        margin-bottom: 5px;
+    }
+
+    .ir-report-title {
+        background: white !important;
+        color: black !important;
+        border-bottom: 1px solid black;
+        padding-left: 0;
+    }
+
+    .ir-value {
+        color: black !important;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .table th,
+    .table td {
+        border: 1px solid #999 !important;
+        padding: 8px;
+        color: black !important;
+        background: white !important;
+    }
+
+    .ir-no-print {
+        display: none !important;
+    }
+}
+</style>
+
+<div class="container-fluid py-4">
+<div class="card mb-4 border-primary">
+    <div class="card-header bg-primary text-white">
+        <i class="bi bi-journal-bookmark"></i>
+        Banco de preguntas
+    </div>
+
+    <div class="card-body">
+        <label class="form-label">Preguntas guardadas</label>
+
+        
+<div class="mb-3">
+    <label class="form-label fw-semibold">
+        Filtrar por categoría
+    </label>
+
+    <select id="filtroCategoria" class="form-select">
+        <option value="">Todas las categorías</option>
+        <option value="Ahorros">Ahorros</option>
+        <option value="Préstamos">Préstamos</option>
+        <option value="Cuotas y cartera">Cuotas y cartera</option>
+        <option value="Depósitos y retiros">Depósitos y retiros</option>
+        <option value="Socios">Socios</option>
+        <option value="General">General</option>
+    </select>
+</div>
+<select id="selectorPregunta" class="form-select">
+            <option value="">Selecciona una pregunta</option>
+
+            {% for item in preguntasBanco %}
+                <option value="{{ item.question }}"
+    data-id="{{ item.id }}"
+    data-delete-token="{{ csrf_token('delete_question_' ~ item.id) }}"
+    data-categoria="{{ item.category }}">
+                    {{ item.question }} [{{ item.status }}]
+                </option>
+            {% endfor %}
+        </select>
+
+<form method="post"
+      id="formEliminarPregunta"
+      action="{{ path('app_intelligent_reports') }}"
+      class="mt-3">
+
+    <input type="hidden" name="accion" value="eliminar">
+    <input type="hidden" name="pregunta_id" id="preguntaEliminarId">
+
+    <input type="hidden"
+           name="_token"
+           value="{{ csrf_token('intelligent_report') }}">
+
+    <input type="hidden"
+           name="_delete_token"
+           id="deleteToken">
+
+    <button type="button"
+            id="btnEliminarPregunta"
+            class="btn btn-outline-danger"
+            onclick="eliminarPreguntaBancoSeguro()">
+        <i class="bi bi-trash"></i>
+        Eliminar pregunta seleccionada
+    </button>
+</form>
+
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selector = document.getElementById('selectorPregunta');
+    const campo = document.querySelector('[name="pregunta"]');
+
+    if (selector && campo) {
+        selector.addEventListener('change', function () {
+            campo.value = selector.value;
+        });
+    }
+});
+</script>
+
+
+    <div class="card shadow-sm ir-card">
+
+        <div class="ir-report-title ir-no-print">
+            <i class="bi bi-robot"></i>
+            Informes Inteligentes
+        </div>
+
+        <div class="card-body">
+
+            <div class="ir-no-print">
+
+                <p class="text-muted">
+                    Escribe una pregunta sobre la información financiera
+                    de la caja de ahorro.
+                </p>
+
+                <form method="post" id="ir-form">
+
+                    <input
+                        type="hidden"
+                        name="_token"
+                        value="{{ csrf_token('intelligent_report') }}"
+                    >
+
+                    <div class="input-group mb-3">
+
+                        <input
+                            type="text"
+                            id="ir-pregunta"
+                            name="pregunta"
+                            class="form-control"
+                            placeholder="Ejemplo: ¿Cuántos préstamos tenemos?"
+                            value="{{ pregunta }}"
+                            required
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+                            <i class="bi bi-search"></i>
+                            Consultar
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div class="ir-actions mb-4">
+
+                    
+
+<div class="mb-3">
+    <label class="form-label fw-semibold">
+        Categoría de la pregunta
+    </label>
+
+    <select name="categoria"
+            id="categoriaGuardar"
+            class="form-select"
+            required>
+        <option value="">Seleccione una categoría</option>
+        <option value="Ahorros">Ahorros</option>
+        <option value="Préstamos">Préstamos</option>
+        <option value="Cuotas y cartera">Cuotas y cartera</option>
+        <option value="Depósitos y retiros">Depósitos y retiros</option>
+        <option value="Socios">Socios</option>
+        <option value="General">General</option>
+    </select>
+</div>
+<button type="submit"
+        name="accion"
+        value="guardar"
+        form="ir-form"
+        class="btn btn-success">
+    <i class="bi bi-save"></i> Guardar pregunta
+</button>
+
+<a
+                        href="{{ path('app_intelligent_reports') }}"
+                        class="btn btn-outline-secondary"
+                    >
+                        <i class="bi bi-arrow-clockwise"></i>
+                        Nueva consulta
+                    </a>
+
+                    {% if resultado is not null
+                        and (resultado.valor is defined
+                        or resultado.tabla is defined) %}
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-success"
+                            onclick="imprimirInformeProfesional()"
+                        >
+                            <i class="bi bi-printer"></i>
+                            Imprimir informe
+                        </button>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            
+{% if mensaje %}
+<div class="alert {{ mensaje.ok ? 'alert-success' : 'alert-warning' }}">
+    {{ mensaje.mensaje }}
+</div>
+{% endif %}
+<div id="contenidoInforme">
+{% if resultado %}
+
+                <div id="ir-print-area">
+
+                    <div class="ir-print-header">
+
+                        <h2>CAJA DE AHORRO</h2>
+
+                        <h4>INFORME FINANCIERO</h4>
+
+                        <p>
+                            {{ resultado.titulo }}
+                        </p>
+
+                        <small>
+                            Fecha de impresión:
+                            <span id="ir-print-date"></span>
+                        </small>
+
+                    </div>
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="ir-report-title">
+                            {{ resultado.titulo }}
+                        </div>
+
+                        <div class="card-body">
+
+                            {% if resultado.valor is defined %}
+
+                                <div class="ir-value">
+                                    {% if resultado.unidad is defined
+    and resultado.unidad == 'USD' %}
+    $ {{ resultado.valor }}
+{% else %}
+    {{ resultado.valor }}
+    {{ resultado.unidad|default('') }}
+{% endif %}
+                                </div>
+
+                                {% if resultado.periodo is defined %}
+
+                                    <p class="text-muted mt-2">
+                                        Período:
+                                        {{ resultado.periodo }}
+                                    </p>
+
+                                {% endif %}
+
+                            {% elseif resultado.tabla is defined %}
+
+                                <div class="table-responsive">
+
+                                    
+<table data-tabla-informe class="table table-striped table-bordered">
+
+    <thead class="table-dark">
+        <tr>
+            {% if resultado.tabla|length > 0 %}
+                {% for columna in resultado.tabla|first|keys %}
+                    {% if columna != 'id' %}
+                        <th>{{ columna|replace({'_': ' '})|title }}</th>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for fila in resultado.tabla %}
+    <tr>
+        {% for columna, valor in fila %}
+            {% if columna != 'id' %}
+
+                {% if columna in [
+                    'saldo',
+                    'amount',
+                    'total_amount',
+                    'valor_cuota',
+                    'valor_pagado',
+                    'valor_programado', 'saldo_pendiente'
+                ] %}
+
+                    <td class="text-end">
+                        $ {{ valor|number_format(2, ',', '.') }}
+                    </td>
+
+                {% elseif columna in [
+                    'cantidad',
+                    'cuentas',
+                    'total'
+                ] %}
+
+                    <td class="text-center">
+                        {{ valor }}
+                    </td>
+
+                {% else %}
+
+                    <td>{{ valor }}</td>
+
+                {% endif %}
+
+            {% endif %}
+        {% endfor %}
+    </tr>
+{% else %}
+    <tr>
+        <td colspan="20" class="text-center">
+            No existen registros para esta consulta.
+        </td>
+    </tr>
+{% endfor %}
+</tbody>
+
+</table>
+
+
+                                </div>
+
+                            {% else %}
+
+                                <div class="alert alert-info ir-no-print">
+                                    {{ resultado.mensaje }}
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const dateElement = document.getElementById('ir-print-date');
+
+    if (dateElement) {
+        dateElement.textContent = new Date().toLocaleString('es-EC', {
+            dateStyle: 'long',
+            timeStyle: 'short'
+        });
+    }
+
+});
+
+window.addEventListener('beforeprint', function () {
+
+    const dateElement = document.getElementById('ir-print-date');
+
+    if (dateElement) {
+        dateElement.textContent = new Date().toLocaleString('es-EC', {
+            dateStyle: 'long',
+            timeStyle: 'short'
+        });
+    }
+
+});
+</script>
+
+<script>
+function eliminarPreguntaBancoSeguro() {
+
+    const selector = document.getElementById('selectorPregunta');
+
+    if (!selector || !selector.value) {
+        alert('Selecciona una pregunta para eliminar.');
+        return;
+    }
+
+    const opcion = selector.options[selector.selectedIndex];
+
+    const id = opcion.dataset.id;
+    const token = opcion.dataset.deleteToken;
+
+    if (!id || !token) {
+        alert('No se pudo identificar la pregunta.');
+        return;
+    }
+
+    if (!confirm('¿Eliminar definitivamente esta pregunta del banco?')) {
+        return;
+    }
+
+    document.getElementById('preguntaEliminarId').value = id;
+    document.getElementById('deleteToken').value = token;
+
+    document.getElementById('formEliminarPregunta').submit();
+}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const filtro = document.getElementById('filtroCategoria');
+    const selector = document.getElementById('selectorPregunta');
+
+    if (!filtro || !selector) return;
+
+    const preguntas = Array.from(selector.options)
+        .filter(opcion => opcion.value !== '')
+        .map(opcion => opcion.cloneNode(true));
+
+    function actualizarPreguntas() {
+
+        const categoria = filtro.value;
+
+        selector.replaceChildren(new Option(
+            'Seleccione una pregunta',
+            ''
+        ));
+
+        preguntas.forEach(function(opcion) {
+
+            if (
+                categoria === '' ||
+                opcion.dataset.categoria === categoria
+            ) {
+                selector.appendChild(opcion.cloneNode(true));
+            }
+
+        });
+
+    }
+
+    filtro.addEventListener('change', actualizarPreguntas);
+
+    actualizarPreguntas();
+
+});
+</script>
+
+
+
+<script>
+function imprimirInformeProfesional() {
+
+    const tabla = document.querySelector('[data-tabla-informe]');
+    const valor = document.querySelector('[data-valor-informe]');
+
+    if (!tabla && !valor) {
+        alert('Primero debes generar un informe.');
+        return;
+    }
+
+    const titulo = {{ resultado.titulo|default('Informe financiero')|json_encode|raw }};
+
+    const fecha = new Date().toLocaleString('es-EC');
+
+    const ventana = window.open('', '_blank');
+
+    if (!ventana) {
+        alert('Permite las ventanas emergentes.');
+        return;
+    }
+
+    let contenido = '';
+
+    if (tabla) {
+
+        const copia = tabla.cloneNode(true);
+
+        contenido = copia.outerHTML;
+
+    } else {
+
+        contenido = '<div class="valor">' +
+            valor.textContent.trim() +
+            '</div>';
+
+    }
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte financiero</title>
+<style>
+@page { size: A4; margin: 15mm; }
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    color: #222;
+}
+
+header {
+    text-align: center;
+    border-bottom: 2px solid #222;
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+}
+
+h1 { font-size: 20px; }
+h2 { font-size: 15px; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #999;
+    padding: 7px;
+}
+
+th {
+    background: #e9ecef;
+    text-align: left;
+}
+
+.text-end { text-align: right; }
+.text-center { text-align: center; }
+
+.valor {
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+}
+
+footer {
+    margin-top: 30px;
+    border-top: 1px solid #aaa;
+    padding-top: 10px;
+    font-size: 10px;
+}
+
+@media print {
+    tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>CAJA DE AHORRO</h1>
+<h2>REPORTE DE ${titulo.toUpperCase()}</h2>
+<p>Fecha de emisión: ${fecha}</p>
+</header>
+
+<main>${contenido}</main>
+
+<footer>
+Documento generado por Informes Inteligentes.
+</footer>
+
+</body>
+</html>`;
+
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+
+    ventana.onload = function() {
+        ventana.focus();
+        ventana.print();
+    };
+}
+</script>
+
+
+</div>
+{% endblock %}

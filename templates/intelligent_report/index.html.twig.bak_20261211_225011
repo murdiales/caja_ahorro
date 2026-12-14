@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Informes Inteligentes{% endblock %}
+
+{% block body %}
+
+<div class="container-fluid py-4">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0">
+                <i class="bi bi-robot"></i>
+                Informes Inteligentes
+            </h4>
+        </div>
+
+        <div class="card-body">
+
+            <p class="text-muted">
+                Escribe una pregunta sobre la información financiera
+                de la caja de ahorro.
+            </p>
+
+            <form method="post">
+
+                <input type="hidden"
+                       name="_token"
+                       value="{{ csrf_token('intelligent_report') }}">
+
+                <div class="input-group mb-4">
+
+                    <input
+                        type="text"
+                        name="pregunta"
+                        class="form-control"
+                        placeholder="Ejemplo: ¿Cuánto dinero ingresó en diciembre de 2026?"
+                        value="{{ pregunta }}"
+                        required
+                    >
+
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-search"></i>
+                        Consultar
+                    </button>
+
+                </div>
+
+            </form>
+
+            {% if resultado %}
+
+                <div class="card border-primary">
+
+                    <div class="card-header bg-primary text-white">
+                        {{ resultado.titulo }}
+                    </div>
+
+                    <div class="card-body">
+
+                        {% if resultado.valor is defined %}
+
+                            <h2 class="text-success">
+                                $ {{ resultado.valor }}
+                            </h2>
+
+                            {% if resultado.periodo is defined %}
+                                <p class="text-muted">
+                                    Período: {{ resultado.periodo }}
+                                </p>
+                            {% endif %}
+
+                        {% elseif resultado.tabla is defined %}
+
+                            <div class="table-responsive">
+
+                                <table class="table table-striped table-bordered">
+
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Estado</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                    {% for fila in resultado.tabla %}
+
+                                        <tr>
+                                            <td>{{ fila.status }}</td>
+                                            <td>{{ fila.total }}</td>
+                                        </tr>
+
+                                    {% endfor %}
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="alert alert-info">
+                                {{ resultado.mensaje }}
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
