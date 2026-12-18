@@ -1,0 +1,551 @@
+{% extends 'base.html.twig' %}
+ 
+{% block title %}Administración de Motivos{% endblock %}
+ 
+{% block body %}
+<style>
+/* MOTIVOS_DISENO_V6_UNIFICADO */
+body {
+    background-color: #f4f7fb;
+}
+
+.motivos-v6 {
+    max-width: 1360px;
+    margin: 0 auto;
+    font-size: 13px;
+}
+
+/* Tarjetas estilo Socios Encontrados */
+.motivos-v6 .card {
+    border: 1px solid #e1e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    background: #ffffff;
+    overflow: hidden;
+    margin-bottom: 18px;
+}
+
+/* Encabezado superior y cabeceras celestes */
+.motivos-v6 .card-header {
+    background-color: #eaf4ff !important;
+    color: #0d3b66 !important;
+    border-bottom: 1px solid #d0e5ff;
+    padding: 11px 18px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.motivos-v6 .card-header.bg-dark {
+    background: linear-gradient(90deg, #0d6efd 0%, #0b5ed7 100%) !important;
+    color: #ffffff !important;
+    border-bottom: none;
+    font-size: 15px;
+    padding: 13px 18px;
+}
+
+.motivos-v6 .card-body {
+    padding: 18px;
+}
+
+.motivos-v6 .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 5px;
+}
+
+.motivos-v6 .form-control,
+.motivos-v6 .form-select {
+    font-size: 13px;
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    padding: 6px 12px;
+}
+
+.motivos-v6 .form-control:focus,
+.motivos-v6 .form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+
+.motivos-v6 .btn-success {
+    background-color: #198754;
+    border-color: #198754;
+    border-radius: 8px;
+    min-height: 38px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+/* Tabla unificada */
+.motivos-v6 .table {
+    width: 100%;
+    margin-bottom: 0;
+    font-size: 12.5px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.motivos-v6 .table thead th {
+    background-color: #1e242b !important;
+    color: #ffffff !important;
+    padding: 11px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: none;
+}
+
+.motivos-v6 .table tbody td {
+    padding: 10px 14px;
+    vertical-align: middle;
+    border-bottom: 1px solid #eef2f6;
+    color: #1e293b;
+}
+
+.motivos-v6 .table tbody tr:nth-child(odd) {
+    background-color: #f8fafc;
+}
+
+.motivos-v6 .table tbody tr:nth-child(even) {
+    background-color: #ffffff;
+}
+
+.motivos-v6 .table tbody tr:hover {
+    background-color: #edf5ff;
+}
+
+/* Pastilla azul para Código */
+.motivos-v6 .table tbody td:first-child {
+    font-weight: 700;
+}
+
+.motivos-v6 .codigo-pill {
+    display: inline-block;
+    background-color: #0d6efd;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 11.5px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    letter-spacing: 0.3px;
+    min-width: 58px;
+    text-align: center;
+}
+
+/* Badges de Estado */
+.motivos-v6 .table .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+}
+
+/* Contenedor de botones de acción */
+.motivos-v6 .acciones-motivos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.motivos-v6 .acciones-motivos form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.motivos-v6 .acciones-motivos .btn {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    line-height: 1.2;
+    white-space: nowrap;
+    border: none !important;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+/* Botón Desactivar / Activar: GRIS inicialmente */
+.motivos-v6 .acciones-motivos form:first-child .btn,
+.motivos-v6 .acciones-motivos .btn:not(.btn-danger):not(.btn-outline-danger) {
+    background-color: #6c757d !important;
+    color: #ffffff !important;
+}
+
+/* Se pone AZUL al pasar el cursor, enfocar o presionar */
+.motivos-v6 .acciones-motivos form:first-child .btn:hover,
+.motivos-v6 .acciones-motivos form:first-child .btn:focus,
+.motivos-v6 .acciones-motivos form:first-child .btn:active,
+.motivos-v6 .acciones-motivos .btn:not(.btn-danger):not(.btn-outline-danger):hover,
+.motivos-v6 .acciones-motivos .btn:not(.btn-danger):not(.btn-outline-danger):focus,
+.motivos-v6 .acciones-motivos .btn:not(.btn-danger):not(.btn-outline-danger):active {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+/* Si el motivo ya está inactivo (ej. botón dice Activar con btn-success/btn-outline-success), queda AZUL fijo */
+.motivos-v6 .acciones-motivos .btn-success,
+.motivos-v6 .acciones-motivos .btn-outline-success {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+}
+
+/* Botón Eliminar: ROJO sólido */
+.motivos-v6 .acciones-motivos .btn-outline-danger,
+.motivos-v6 .acciones-motivos .btn-danger {
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+.motivos-v6 .acciones-motivos .btn-outline-danger:hover,
+.motivos-v6 .acciones-motivos .btn-danger:hover {
+    background-color: #dc2626 !important;
+    transform: translateY(-1px);
+}
+
+/* Anchos de columnas */
+.motivos-v6 .table th:nth-child(1) { width: 10%; }
+.motivos-v6 .table th:nth-child(2) { width: 27%; }
+.motivos-v6 .table th:nth-child(3) { width: 23%; }
+.motivos-v6 .table th:nth-child(4) { width: 12%; }
+.motivos-v6 .table th:nth-child(5) { width: 10%; }
+.motivos-v6 .table th:nth-child(6) { width: 18%; }
+
+@media (max-width: 768px) {
+    .motivos-v6 .table {
+        min-width: 820px;
+    }
+    .motivos-v6 .card-body {
+        padding: 12px;
+    }
+}
+
+/* Botón Editar: AZUL sólido */
+.motivos-v6 .acciones-motivos .btn-editar-motivo {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+}
+.motivos-v6 .acciones-motivos .btn-editar-motivo:hover {
+    background-color: #0b5ed7 !important;
+    transform: translateY(-1px);
+}
+</style>
+
+<div class="container-fluid py-4 motivos-v6">
+ 
+    <div class="card shadow-sm border-0">
+ 
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-list-check"></i>
+                Administración de Motivos de Transacción
+            </h5>
+        </div>
+ 
+        <div class="card-body">
+ 
+            {% for tipo, mensajes in app.flashes %}
+                {% for mensaje in mensajes %}
+                    <div class="alert alert-{{ tipo }}">
+                        {{ mensaje }}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+ 
+            <h6 class="fw-bold mb-3">Registrar nuevo motivo</h6>
+ 
+            <form method="post" class="row g-3 mb-4">
+ 
+                <input type="hidden" name="accion" value="guardar">
+                <input type="hidden" name="_token"
+                       value="{{ csrf_token('transaction_reason') }}">
+ 
+                <div class="col-md-2">
+                    <label class="form-label">Código</label>
+                    <input type="text" name="codigo"
+                           class="form-control"
+                           maxlength="10"
+                           pattern="[0-9]{1,10}"
+                           required>
+                </div>
+ 
+                <div class="col-md-3">
+                    <label class="form-label">Descripción</label>
+                    <input type="text" name="nombre"
+                           class="form-control"
+                           maxlength="150"
+                           required>
+                </div>
+ 
+                <div class="col-md-3">
+                    <label class="form-label">Categoría</label>
+                    <input type="text" name="categoria"
+                           class="form-control"
+                           maxlength="80"
+                           placeholder="Ej.: Servicios"
+                           required>
+                </div>
+ 
+                <div class="col-md-2">
+                    <label class="form-label">Operación</label>
+                    <select name="tipo" class="form-select">
+                        <option value="DEPOSIT">Depósito</option>
+                        <option value="WITHDRAWAL">Retiro</option>
+                        <option value="BOTH">Ambos</option>
+                    </select>
+                </div>
+ 
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-success w-100">
+                        <i class="bi bi-plus-circle"></i>
+                        Guardar
+                    </button>
+                </div>
+ 
+            </form>
+ 
+            <h6 class="fw-bold">Catálogo de motivos</h6>
+ 
+            <div class="table-responsive">
+                <table class="table table-sm table-striped table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Categoría</th>
+                            <th>Operación</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+ 
+                    <tbody>
+                        {% for motivo in motivos %}
+                            <tr>
+                                <td>{{ motivo.code }}</td>
+                                <td>{{ motivo.name }}</td>
+                                <td>{{ motivo.category }}</td>
+                                <td>
+                                    {% if motivo.operation_type == 'DEPOSIT' %}
+                                        Depósito
+                                    {% elseif motivo.operation_type == 'WITHDRAWAL' %}
+                                        Retiro
+                                    {% else %}
+                                        Ambos
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if motivo.is_active %}
+                                        <span class="badge bg-success">Activo</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="acciones-motivos">
+                                        
+<button type="button"
+        class="btn btn-sm btn-primary btn-editar-motivo"
+        data-id="{{ motivo.id }}"
+        data-codigo="{{ motivo.code|e('html_attr') }}"
+        data-nombre="{{ motivo.name|e('html_attr') }}"
+        data-categoria="{{ motivo.category|e('html_attr') }}"
+        data-tipo="{{ motivo.operation_type|e('html_attr') }}">
+    <i class="bi bi-pencil"></i> Editar
+</button>
+
+                                    <form method="post">
+                                        <input type="hidden" name="accion" value="estado">
+                                        <input type="hidden" name="id" value="{{ motivo.id }}">
+                                        <input type="hidden" name="_token"
+                                               value="{{ csrf_token('transaction_reason') }}">
+ 
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                type="submit">
+                                            {{ motivo.is_active ? 'Desactivar' : 'Activar' }}
+                                        </button>
+
+                                    </form>
+
+                                    <form method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar definitivamente este motivo?');">
+
+                                        <input type="hidden"
+                                               name="accion"
+                                               value="eliminar">
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="{{ motivo.id }}">
+
+                                        <input type="hidden"
+                                               name="_token"
+                                               value="{{ csrf_token('transaction_reason') }}">
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                            Eliminar
+                                        </button>
+
+                                    </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center">
+                                    No existen motivos registrados.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+ 
+        </div>
+    </div>
+</div>
+ 
+
+{# MODAL EDITAR MOTIVO V6 #}
+<div class="modal fade" id="modalEditarMotivo" tabindex="-1"
+     aria-labelledby="tituloModalEditarMotivo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: 1px solid #e1e8f0; overflow: hidden;">
+
+            <div class="modal-header text-white" style="background: linear-gradient(90deg, #0d6efd 0%, #0b5ed7 100%); border-bottom: none; padding: 14px 18px;">
+                <h5 class="modal-title fw-bold" id="tituloModalEditarMotivo" style="font-size: 15px;">
+                    <i class="bi bi-pencil-square me-1"></i> Editar motivo de transacción
+                </h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+
+            <form method="post" action="">
+                <div class="modal-body" style="padding: 18px; font-size: 13px;">
+                    <input type="hidden" name="accion" value="editar">
+                    <input type="hidden" name="id" id="editarMotivoId">
+                    <input type="hidden" name="_token" value="{{ csrf_token('transaction_reason') }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary" style="font-size: 12px;">Código</label>
+                        <input type="text"
+                               id="editarMotivoCodigo"
+                               class="form-control bg-light fw-bold"
+                               style="border-radius: 8px; font-size: 13px;"
+                               readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary" style="font-size: 12px;">Descripción</label>
+                        <input type="text"
+                               name="nombre"
+                               id="editarMotivoNombre"
+                               class="form-control"
+                               style="border-radius: 8px; font-size: 13px;"
+                               maxlength="150"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-secondary" style="font-size: 12px;">Categoría</label>
+                        <input type="text"
+                               name="categoria"
+                               id="editarMotivoCategoria"
+                               class="form-control"
+                               style="border-radius: 8px; font-size: 13px;"
+                               maxlength="80"
+                               required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold text-secondary" style="font-size: 12px;">Operación</label>
+                        <select name="tipo"
+                                id="editarMotivoTipo"
+                                class="form-select"
+                                style="border-radius: 8px; font-size: 13px;">
+                            <option value="DEPOSIT">Depósito</option>
+                            <option value="WITHDRAWAL">Retiro</option>
+                            <option value="BOTH">Ambos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light" style="padding: 12px 18px; border-top: 1px solid #eef2f6;">
+                    <button type="button"
+                            class="btn btn-secondary btn-sm px-3"
+                            style="border-radius: 6px; font-weight: 600;"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary btn-sm px-3"
+                            style="border-radius: 6px; font-weight: 600;">
+                        <i class="bi bi-check-circle me-1"></i> Guardar cambios
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('.btn-editar-motivo')
+        .forEach(function (boton) {
+
+            boton.addEventListener('click', function () {
+
+                const modal = document.getElementById('modalEditarMotivo');
+
+                if (!modal) {
+                    alert('No se encontró el formulario de edición.');
+                    return;
+                }
+
+                document.getElementById('editarMotivoId').value =
+                    boton.dataset.id;
+
+                document.getElementById('editarMotivoCodigo').value =
+                    boton.dataset.codigo;
+
+                document.getElementById('editarMotivoNombre').value =
+                    boton.dataset.nombre;
+
+                document.getElementById('editarMotivoCategoria').value =
+                    boton.dataset.categoria;
+
+                document.getElementById('editarMotivoTipo').value =
+                    boton.dataset.tipo;
+
+                if (typeof bootstrap === 'undefined') {
+                    alert('Bootstrap no está disponible.');
+                    return;
+                }
+
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+
+            });
+
+        });
+
+});
+</script>
+
+{% endblock %}

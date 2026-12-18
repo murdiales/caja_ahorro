@@ -242,7 +242,32 @@ function eliminarPreguntaBanco() {
            name="_token"
            value="{{ csrf_token('intelligent_report') }}">
 
-    <input type="hidden"
+    
+<div class="mb-3">
+    <label for="socioSeleccionado" class="form-label fw-semibold">
+        Seleccionar socio para informes individuales
+    </label>
+
+    <select
+        id="socioSeleccionado"
+        name="socio_id"
+        form="ir-form"
+        class="form-select"
+    >
+        <option value="">Seleccione un socio</option>
+
+        {% for socio in sociosDisponibles %}
+            <option value="{{ socio.id }}"
+                {% if socioSeleccionado|default(0) == socio.id %}
+                    selected
+                {% endif %}>
+                {{ socio.nombre }} - {{ socio.identificacion }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+
+<input type="hidden"
            name="_delete_token"
            id="deleteToken">
 
@@ -437,6 +462,60 @@ document.addEventListener('DOMContentLoaded', function () {
 
                             {% elseif resultado.tabla is defined %}
 
+{% if resultado.resumen is defined
+    and resultado.resumen.prestamos_con_mora is defined
+    and resultado.resumen.socios_con_mora is defined
+    and resultado.resumen.cuotas_vencidas is defined
+    and resultado.resumen.saldo_vencido is defined
+    and resultado.resumen.mora_maxima is defined %}
+
+<div class="card border-0 bg-light mt-4 mb-3">
+    <div class="card-body">
+
+        <h5 class="fw-bold mb-3">
+            RESUMEN EJECUTIVO DE MOROSIDAD
+        </h5>
+
+        <div class="row g-3">
+
+            <div class="col-md-2">
+                <small>Préstamos con mora</small>
+                <h4>{{ resultado.resumen.prestamos_con_mora }}</h4>
+            </div>
+
+            <div class="col-md-2">
+                <small>Socios con mora</small>
+                <h4>{{ resultado.resumen.socios_con_mora }}</h4>
+            </div>
+
+            <div class="col-md-2">
+                <small>Cuotas vencidas</small>
+                <h4>{{ resultado.resumen.cuotas_vencidas }}</h4>
+            </div>
+
+            <div class="col-md-3">
+                <small>Saldo vencido</small>
+                <h4 class="text-danger">
+                    $ {{ resultado.resumen.saldo_vencido|number_format(2, ',', '.') }}
+                </h4>
+            </div>
+
+            <div class="col-md-3">
+                <small>Mora máxima</small>
+                <h4>
+                    {{ resultado.resumen.mora_maxima }} días
+                </h4>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+{% endif %}
+
+
+
                                 <div class="table-responsive">
 
                                     
@@ -460,14 +539,41 @@ document.addEventListener('DOMContentLoaded', function () {
         {% for columna, valor in fila %}
             {% if columna != 'id' %}
 
-                {% if columna in [
+                {% if columna in ['dias_mora', 'dias_atraso'] %}
+                    <td class="text-center fw-semibold">
+                        {{ valor }} días
+                    </td>
+
+                {% elseif columna == 'nivel_mora' %}
+                    <td>
+                        {% set nivel = valor|upper %}
+
+                        {% if nivel == 'CRITICA' %}
+                            <span class="badge bg-danger">CRÍTICA</span>
+                        {% elseif nivel == 'ELEVADA' %}
+                            <span class="badge bg-warning text-dark">ELEVADA</span>
+                        {% elseif nivel == 'MODERADA' %}
+                            <span class="badge bg-info text-dark">MODERADA</span>
+                        {% elseif nivel == 'INICIAL' %}
+                            <span class="badge bg-primary">INICIAL</span>
+                        {% else %}
+                            <span class="badge bg-success">AL DÍA</span>
+                        {% endif %}
+                    </td>
+
+                {% elseif columna == 'porcentaje_vencido' %}
+                    <td class="text-end">
+                        {{ valor|number_format(2, ',', '.') }} %
+                    </td>
+                {# MONEDA INGRESOS EGRESOS V1 #}
+{% elseif columna in [
                     'saldo',
                     'amount',
                     'total_amount',
                     'valor_cuota',
                     'valor_pagado',
-                    'valor_programado', 'saldo_pendiente'
-                ] %}
+                    'valor_programado', 'saldo_pendiente', 'movimiento_neto', 'retiros', 'depositos', 'importe', 'cartera_vencida', 'cartera_pendiente', 'saldo_vencido', 'monto_solicitado'
+                , 'ingresos', 'egresos'] %}
 
                     <td class="text-end">
                         $ {{ valor|number_format(2, ',', '.') }}
@@ -631,131 +737,263 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <script>
+
+
 function imprimirInformeProfesional() {
 
-    const tabla = document.querySelector('[data-tabla-informe]');
-    const valor = document.querySelector('[data-valor-informe]');
+    const area = document.getElementById('ir-print-area');
 
-    if (!tabla && !valor) {
+    if (!area) {
         alert('Primero debes generar un informe.');
         return;
     }
 
-    const titulo = {{ resultado.titulo|default('Informe financiero')|json_encode|raw }};
+    const anterior = document.getElementById('ir-contenido-temporal');
 
-    const fecha = new Date().toLocaleString('es-EC');
-
-    const ventana = window.open('', '_blank');
-
-    if (!ventana) {
-        alert('Permite las ventanas emergentes.');
-        return;
+    if (anterior) {
+        anterior.remove();
     }
 
-    let contenido = '';
+    const copia = area.cloneNode(true);
 
-    if (tabla) {
+    copia.id = 'ir-contenido-temporal';
 
-        const copia = tabla.cloneNode(true);
+    const fecha = copia.querySelector('#ir-print-date');
 
-        contenido = copia.outerHTML;
-
-    } else {
-
-        contenido = '<div class="valor">' +
-            valor.textContent.trim() +
-            '</div>';
-
+    if (fecha) {
+        fecha.textContent = new Date().toLocaleString('es-EC');
     }
 
-    const html = `<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<title>Reporte financiero</title>
-<style>
-@page { size: A4; margin: 15mm; }
+    document.body.appendChild(copia);
 
-body {
-    font-family: Arial, sans-serif;
-    font-size: 11px;
-    color: #222;
+    document.body.classList.add('ir-imprimiendo');
+
+    window.print();
+
+    setTimeout(function() {
+        document.body.classList.remove('ir-imprimiendo');
+        copia.remove();
+    }, 1500);
 }
 
-header {
-    text-align: center;
-    border-bottom: 2px solid #222;
-    padding-bottom: 15px;
-    margin-bottom: 25px;
-}
-
-h1 { font-size: 20px; }
-h2 { font-size: 15px; }
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th, td {
-    border: 1px solid #999;
-    padding: 7px;
-}
-
-th {
-    background: #e9ecef;
-    text-align: left;
-}
-
-.text-end { text-align: right; }
-.text-center { text-align: center; }
-
-.valor {
-    font-size: 26px;
-    font-weight: bold;
-    text-align: center;
-}
-
-footer {
-    margin-top: 30px;
-    border-top: 1px solid #aaa;
-    padding-top: 10px;
-    font-size: 10px;
-}
-
-@media print {
-    tr { break-inside: avoid; }
-}
-</style>
-</head>
-<body>
-
-<header>
-<h1>CAJA DE AHORRO</h1>
-<h2>REPORTE DE ${titulo.toUpperCase()}</h2>
-<p>Fecha de emisión: ${fecha}</p>
-</header>
-
-<main>${contenido}</main>
-
-<footer>
-Documento generado por Informes Inteligentes.
-</footer>
-
-</body>
-</html>`;
-
-    ventana.document.open();
-    ventana.document.write(html);
-    ventana.document.close();
-
-    ventana.onload = function() {
-        ventana.focus();
-        ventana.print();
-    };
-}
 </script>
 
 
 </div>
+
+<style>
+/* DISENO PROFESIONAL INFORMES V7 */
+
+[data-tabla-informe] {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
+}
+
+[data-tabla-informe] thead th {
+    background-color: #212529 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    padding: 11px 9px;
+    border-color: #454d55;
+    vertical-align: middle;
+}
+
+[data-tabla-informe] tbody td {
+    padding: 9px;
+    vertical-align: middle;
+    border-color: #dee2e6;
+}
+
+[data-tabla-informe] tbody tr:nth-child(even) td {
+    background-color: #f1f3f5;
+}
+
+[data-tabla-informe] tbody tr:hover td {
+    background-color: #e9f2ff;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+    [data-tabla-informe] {
+        font-size: 0.75rem;
+    }
+
+    [data-tabla-informe] th,
+    [data-tabla-informe] td {
+        padding: 7px 6px;
+    }
+}
+
+@media print {
+    [data-tabla-informe] tbody tr:hover td {
+        background-color: transparent !important;
+    }
+}
+</style>
+
+
+<style>
+/* IMPRESION AISLADA V2 */
+
+@media print {
+
+    @page {
+        size: A4 landscape;
+        margin: 10mm;
+    }
+
+    body.ir-imprimiendo > * {
+        display: none !important;
+    }
+
+    body.ir-imprimiendo > #ir-contenido-temporal {
+        display: block !important;
+    }
+
+    #ir-contenido-temporal {
+        position: static !important;
+        width: 100% !important;
+        background: white !important;
+        color: black !important;
+    }
+
+    #ir-contenido-temporal * {
+        visibility: visible !important;
+    }
+
+    #ir-contenido-temporal table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9px;
+    }
+
+    #ir-contenido-temporal th,
+    #ir-contenido-temporal td {
+        border: 1px solid #999;
+        padding: 5px;
+    }
+
+    #ir-contenido-temporal thead {
+        display: table-header-group;
+    }
+
+    #ir-contenido-temporal tr {
+        break-inside: avoid;
+    }
+}
+</style>
+
+
+<style>
+/* ORGANIZACION INFORMES V8 */
+
+/* Banco de preguntas compacto */
+.container-fluid > .card.border-primary .card-body {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1.5fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.container-fluid > .card.border-primary .card-body > label {
+    display: none;
+}
+
+.container-fluid > .card.border-primary .card-body > .mb-3 {
+    margin-bottom: 0 !important;
+}
+
+#filtroCategoria,
+#selectorPregunta,
+#socioSeleccionado {
+    min-height: 38px;
+}
+
+/* Formularios del banco */
+#formEliminarPregunta {
+    display: contents;
+}
+
+#formEliminarPregunta .mb-3 {
+    margin-bottom: 0 !important;
+}
+
+#btnEliminarPregunta {
+    white-space: nowrap;
+    align-self: end;
+}
+
+/* Consulta inteligente */
+.ir-card > .card-body {
+    padding: 18px;
+}
+
+.ir-actions {
+    align-items: end;
+    gap: 10px;
+}
+
+.ir-actions .mb-3 {
+    margin-bottom: 0 !important;
+}
+
+.ir-actions .btn {
+    min-height: 38px;
+}
+
+/* Resultados */
+#ir-print-area {
+    margin-top: 10px;
+}
+
+#ir-print-area .table-responsive {
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+}
+
+/* Pantallas medianas */
+@media (max-width: 1200px) {
+    .container-fluid > .card.border-primary .card-body {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Celulares */
+@media (max-width: 768px) {
+    .container-fluid > .card.border-primary .card-body {
+        display: block;
+    }
+
+    .container-fluid > .card.border-primary .card-body > * {
+        margin-bottom: 12px !important;
+    }
+
+    #formEliminarPregunta {
+        display: block;
+    }
+
+    .ir-actions {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .ir-actions .btn {
+        width: 100%;
+    }
+}
+
+/* No alterar la impresión */
+@media print {
+    .container-fluid > .card.border-primary {
+        display: none !important;
+    }
+}
+</style>
+
 {% endblock %}

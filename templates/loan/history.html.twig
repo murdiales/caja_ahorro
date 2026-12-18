@@ -1,8 +1,415 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Historial de Préstamos{% endblock %}
+{% block title %}Historial de Préstamos
+
+
+{% endblock %}
 
 {% block body %}
+
+<style id="cartera-diseno-v6">
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+.table-responsive table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Encabezados */
+.table-responsive table thead th {
+    background: #212529;
+    color: #ffffff;
+    padding: 11px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.table-responsive table thead th button,
+.table-responsive table thead th a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: auto;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* Una sola flecha por encabezado */
+.table-responsive table thead th .sort-arrow {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 10px;
+    line-height: 1;
+    color: #7ec8ff;
+    opacity: 0.9;
+}
+
+.table-responsive table thead th[aria-sort] {
+    background: #2c3e50;
+}
+
+.table-responsive table thead th[aria-sort] .sort-arrow {
+    color: #ffd166;
+    opacity: 1;
+    font-size: 11px;
+}
+
+.table-responsive table thead th button:hover,
+.table-responsive table thead th a:hover {
+    color: #dbeeff !important;
+}
+
+/* Celdas del cuerpo */
+.table-responsive table tbody td {
+    padding: 10px 9px;
+    vertical-align: middle;
+    line-height: 1.35;
+}
+
+/* Evitar saltos en columnas clave */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(2),
+.table-responsive table tbody td:nth-child(4),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(6),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    white-space: nowrap;
+}
+
+/* Alineacion */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    text-align: center;
+}
+
+.table-responsive table tbody td:nth-child(6).text-end {
+    text-align: right;
+}
+
+.table-responsive table tbody td.small {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Grupo de acciones siempre en una sola linea */
+.table-responsive table tbody td:last-child {
+    white-space: nowrap;
+}
+
+.table-responsive table tbody td:last-child .action-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.table-responsive table tbody td:last-child .btn {
+    font-size: 11px;
+    padding: 4px 7px;
+    margin: 0;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+/* Filas alternadas y hover */
+.table-responsive table tbody tr:nth-child(even) {
+    background-color: #f6f8fb;
+}
+
+.table-responsive table tbody tr:hover {
+    background-color: #e9f2ff;
+}
+
+@media (max-width: 768px) {
+    .table-responsive table {
+        min-width: 1040px;
+    }
+}
+</style>
+
+
+<style id="cartera-diseno-v5">
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+.table-responsive table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Encabezados */
+.table-responsive table thead th {
+    background: #212529;
+    color: #ffffff;
+    padding: 11px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.table-responsive table thead th button,
+.table-responsive table thead th a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: auto;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* Flecha de ordenamiento mas pequena, separada y con color distintivo */
+.table-responsive table thead th .sort-arrow {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 10px;
+    line-height: 1;
+    color: #7ec8ff;
+    opacity: 0.9;
+}
+
+.table-responsive table thead th[aria-sort] {
+    background: #2c3e50;
+}
+
+.table-responsive table thead th[aria-sort] .sort-arrow {
+    color: #ffd166;
+    opacity: 1;
+}
+
+.table-responsive table thead th button:hover,
+.table-responsive table thead th a:hover {
+    color: #dbeeff !important;
+}
+
+/* Celdas del cuerpo */
+.table-responsive table tbody td {
+    padding: 10px 9px;
+    vertical-align: middle;
+    line-height: 1.35;
+}
+
+/* Evitar saltos en columnas clave */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(2),
+.table-responsive table tbody td:nth-child(4),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(6),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    white-space: nowrap;
+}
+
+/* Alineacion */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    text-align: center;
+}
+
+.table-responsive table tbody td:nth-child(6).text-end {
+    text-align: right;
+}
+
+.table-responsive table tbody td.small {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Grupo de acciones siempre en una sola linea */
+.table-responsive table tbody td:last-child {
+    white-space: nowrap;
+}
+
+.table-responsive table tbody td:last-child .action-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.table-responsive table tbody td:last-child .btn {
+    font-size: 11px;
+    padding: 4px 7px;
+    margin: 0;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+/* Filas alternadas y hover */
+.table-responsive table tbody tr:nth-child(even) {
+    background-color: #f6f8fb;
+}
+
+.table-responsive table tbody tr:hover {
+    background-color: #e9f2ff;
+}
+
+@media (max-width: 768px) {
+    .table-responsive table {
+        min-width: 1040px;
+    }
+}
+</style>
+
+
+<style id="cartera-diseno-v3">
+/* Contenedor */
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+/* Tabla base */
+.table-responsive table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Encabezados */
+.table-responsive table thead th {
+    background: #212529;
+    color: #ffffff;
+    padding: 11px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Boton de ordenamiento en una sola linea */
+.table-responsive table thead th button,
+.table-responsive table thead th a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.table-responsive table thead th[aria-sort] {
+    background: #2c3e50;
+}
+
+.table-responsive table thead th button:hover,
+.table-responsive table thead th a:hover {
+    color: #8fc5ff !important;
+}
+
+/* Celdas */
+.table-responsive table tbody td {
+    padding: 10px 9px;
+    vertical-align: middle;
+    line-height: 1.35;
+}
+
+/* Columnas sin quiebre innecesario */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(2),
+.table-responsive table tbody td:nth-child(4),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(6),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    white-space: nowrap;
+}
+
+/* Alineaciones especificas */
+.table-responsive table tbody td:nth-child(1),
+.table-responsive table tbody td:nth-child(5),
+.table-responsive table tbody td:nth-child(7),
+.table-responsive table tbody td:nth-child(8) {
+    text-align: center;
+}
+
+.table-responsive table tbody td:nth-child(4),
+.table-responsive table tbody td:nth-child(6) {
+    text-align: right;
+}
+
+/* Columna Acciones */
+.table-responsive table tbody td:last-child {
+    min-width: 225px;
+    white-space: nowrap;
+}
+
+.table-responsive table tbody td:last-child .btn {
+    font-size: 11px;
+    padding: 4px 7px;
+    margin: 1px 2px;
+    white-space: nowrap;
+}
+
+/* Filas alternadas y hover */
+.table-responsive table tbody tr:nth-child(even) {
+    background-color: #f6f8fb;
+}
+
+.table-responsive table tbody tr:hover {
+    background-color: #e9f2ff;
+}
+
+/* Movil */
+@media (max-width: 768px) {
+    .table-responsive table {
+        min-width: 1020px;
+    }
+}
+</style>
+
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="fw-bold text-primary mb-0">📜 Historial General de Préstamos</h3>
@@ -13,6 +420,29 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-0">
+            <form method="get" class="p-3 border-bottom">
+                <div class="row">
+                    <div class="col-md-8">
+                        <input type="text"
+                               name="search"
+                               value="{{ app.request.get('search') }}"
+                               class="form-control"
+                               placeholder="Buscar por préstamo, cuenta o socio">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100">
+                            Buscar
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ path('app_loan_history') }}"
+                           class="btn btn-secondary w-100">
+                            Limpiar
+                        </a>
+                    </div>
+                </div>
+            </form>
+
             <div class="table-responsive">
                 <table class="table table-striped align-middle mb-0">
                     <thead class="table-dark">
@@ -22,6 +452,8 @@
                             <th>Socio</th>
                             <th>Monto</th>
                             <th>Plazo</th>
+                        <th>Cuotas</th>
+                        <th>Saldo Pendiente</th>
                             <th>Estado</th>
                             <th>Fecha Solicitud</th><th>Acciones</th>
                         </tr>
@@ -34,6 +466,8 @@
                                 <td class="fw-bold">{{ loan.account.user.firstName }} {{ loan.account.user.lastName }}</td>
                                 <td class="fw-bold">${{ loan.amount|number_format(2, '.', ',') }}</td>
                                 <td>{{ loan.termMonths }} Meses</td>
+                        <td class="text-center">{{ loanStats[loan.id].paidInstallments }}/{{ loanStats[loan.id].totalInstallments }}</td>
+                        <td class="text-end">$ {{ loanStats[loan.id].pendingBalance|number_format(2, '.', ',') }}</td>
                                 <td>
                     {% if loan.status == 'SOLICITADO' %}
                         <span class="badge bg-warning text-dark">PENDIENTE</span>
@@ -67,4 +501,250 @@
         </div>
     </div>
 </div>
+
+<script id="ordenamiento-cartera-v1">
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.querySelector('.table-responsive table');
+    if (!table) return;
+
+    const tbody = table.querySelector('tbody');
+    const headers = table.querySelectorAll('thead th');
+
+    if (!tbody || !headers.length) return;
+
+    let activeColumn = -1;
+    let ascending = true;
+
+    const numericColumns = [0, 3, 4, 5, 6];
+    const dateColumns = [8];
+
+    function normalize(value) {
+        return value.trim().toLocaleLowerCase('es');
+    }
+
+    function numberValue(value) {
+        const cleaned = value.replace(/[^0-9,.-]/g, '');
+        const number = Number(cleaned.replace(/,/g, ''));
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function cellValue(row, index) {
+        const cell = row.cells[index];
+        return cell ? cell.textContent.trim() : '';
+    }
+
+    function compareValues(a, b, index) {
+        if (dateColumns.includes(index)) {
+            const parseDate = value => {
+                const match = value.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+                if (!match) return 0;
+                return Number(match[3] + match[2] + match[1]);
+            };
+
+            return parseDate(a) - parseDate(b);
+        }
+
+        if (numericColumns.includes(index)) {
+            return numberValue(a) - numberValue(b);
+        }
+
+        return normalize(a).localeCompare(
+            normalize(b),
+            'es',
+            { numeric: true, sensitivity: 'base' }
+        );
+    }
+
+    headers.forEach((header, index) => {
+        if (index === headers.length - 1) return;
+
+        const label = header.textContent.trim();
+        header.textContent = '';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-link text-white text-decoration-none p-0 fw-bold';
+        button.textContent = label + ' ↕';
+        button.setAttribute('aria-label', 'Ordenar por ' + label);
+        button.setAttribute('aria-pressed', 'false');
+
+        header.appendChild(button);
+
+        button.addEventListener('click', function () {
+            if (activeColumn === index) {
+                ascending = !ascending;
+            } else {
+                activeColumn = index;
+                ascending = true;
+            }
+
+            const rows = Array.from(tbody.querySelectorAll('tr'))
+                .filter(row => row.cells.length === headers.length);
+
+            rows.sort((rowA, rowB) => {
+                const a = cellValue(rowA, index);
+                const b = cellValue(rowB, index);
+
+                const result = compareValues(a, b, index);
+                return ascending ? result : -result;
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+
+            headers.forEach((th, i) => {
+                th.removeAttribute('aria-sort');
+                const btn = th.querySelector('button');
+                if (!btn) return;
+                btn.textContent = btn.textContent.replace(/ [↕▲▼]$/, '') + ' ↕';
+                btn.setAttribute('aria-pressed', 'false');
+            });
+
+            button.textContent = label + (ascending ? ' ▲' : ' ▼');
+            button.setAttribute('aria-pressed', 'true');
+            header.setAttribute(
+                'aria-sort',
+                ascending ? 'ascending' : 'descending'
+            );
+        });
+    });
+});
+</script>
+
+<script id="cartera-diseno-v5-arrows">
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.querySelector('.table-responsive table');
+    if (!table) return;
+
+    function formatArrows() {
+        table.querySelectorAll('thead th button').forEach((btn) => {
+            if (btn.querySelector('.sort-arrow')) return;
+            const text = btn.textContent || '';
+            const match = text.match(/^(.*?)\s*([↕▲▼])\s*$/);
+            if (match) {
+                const labelText = match[1].trim();
+                const arrowChar = match[2];
+                btn.innerHTML = '';
+                const labelSpan = document.createElement('span');
+                labelSpan.textContent = labelText;
+                const arrowSpan = document.createElement('span');
+                arrowSpan.className = 'sort-arrow';
+                arrowSpan.textContent = arrowChar;
+                btn.appendChild(labelSpan);
+                btn.appendChild(arrowSpan);
+            }
+        });
+    }
+
+    // Agrupa los enlaces de la ultima celda si aun no tienen .action-group
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+        const lastTd = tr.querySelector('td:last-child');
+        if (!lastTd || lastTd.querySelector('.action-group')) return;
+        const links = Array.from(lastTd.querySelectorAll('a.btn, button.btn'));
+        if (links.length > 0) {
+            const group = document.createElement('div');
+            group.className = 'action-group';
+            links.forEach((el) => group.appendChild(el));
+            lastTd.innerHTML = '';
+            lastTd.appendChild(group);
+        }
+    });
+
+    formatArrows();
+
+    const observer = new MutationObserver(formatArrows);
+    observer.observe(table.tHead || table, {
+        childList: true,
+        subtree: true,
+        characterData: true
+    });
+});
+</script>
+
+
+<script id="cartera-diseno-v6-arrows">
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.querySelector('.table-responsive table');
+    if (!table) return;
+
+    const thead = table.tHead || table.querySelector('thead');
+    let isFormatting = false;
+    let observer = null;
+
+    function extractCleanLabelAndArrow(btn) {
+        const th = btn.closest('th');
+        const ariaSort = th ? th.getAttribute('aria-sort') : null;
+
+        // Toma todo el texto y elimina cualquier flecha previa o repetida
+        let rawText = btn.textContent || '';
+        const foundArrows = rawText.match(/[↕▲▼]/g) || [];
+        let cleanLabel = rawText.replace(/[↕▲▼]/g, '').replace(/\s+/g, ' ').trim();
+
+        let arrowChar = '↕';
+        if (ariaSort === 'ascending') {
+            arrowChar = '▲';
+        } else if (ariaSort === 'descending') {
+            arrowChar = '▼';
+        } else if (foundArrows.length > 0) {
+            const lastArrow = foundArrows[foundArrows.length - 1];
+            arrowChar = (lastArrow === '▲' || lastArrow === '▼') ? lastArrow : '↕';
+        }
+
+        return { cleanLabel, arrowChar };
+    }
+
+    function formatArrows() {
+        if (isFormatting) return;
+        isFormatting = true;
+        if (observer) observer.disconnect();
+
+        table.querySelectorAll('thead th button').forEach((btn) => {
+            const { cleanLabel, arrowChar } = extractCleanLabelAndArrow(btn);
+            btn.textContent = '';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'sort-label';
+            labelSpan.textContent = cleanLabel;
+
+            const arrowSpan = document.createElement('span');
+            arrowSpan.className = 'sort-arrow';
+            arrowSpan.textContent = arrowChar;
+
+            btn.appendChild(labelSpan);
+            btn.appendChild(arrowSpan);
+        });
+
+        if (observer && thead) {
+            observer.observe(thead, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ['aria-sort']
+            });
+        }
+        isFormatting = false;
+    }
+
+    // Agrupa los enlaces de la ultima celda si aun no tienen .action-group
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+        const lastTd = tr.querySelector('td:last-child');
+        if (!lastTd || lastTd.querySelector('.action-group')) return;
+        const links = Array.from(lastTd.querySelectorAll('a.btn, button.btn'));
+        if (links.length > 0) {
+            const group = document.createElement('div');
+            group.className = 'action-group';
+            links.forEach((el) => group.appendChild(el));
+            lastTd.textContent = '';
+            lastTd.appendChild(group);
+        }
+    });
+
+    observer = new MutationObserver(() => {
+        formatArrows();
+    });
+
+    formatArrows();
+});
+</script>
+
 {% endblock %}

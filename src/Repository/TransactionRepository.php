@@ -96,4 +96,29 @@ class TransactionRepository extends ServiceEntityRepository
 
         return $meses;
     }
+
+    /**
+     * Ultima fecha efectiva de deposito por cuenta.
+     * Solo lectura.
+     */
+    public function getLastDepositDates(): array
+    {
+        $rows = $this->createQueryBuilder('t')
+            ->select('IDENTITY(t.account) AS accountId')
+            ->addSelect('MAX(t.effectiveDate) AS lastDeposit')
+            ->where('t.type = :type')
+            ->setParameter('type', 'DEPOSIT')
+            ->groupBy('t.account')
+            ->getQuery()
+            ->getArrayResult();
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            $result[(int) $row['accountId']] = $row['lastDeposit'];
+        }
+
+        return $result;
+    }
+
 }

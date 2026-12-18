@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\AccountRepository;
+use App\Repository\TransactionRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +12,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeController extends AbstractController
 {  
     #[Route('/dashboard', name: 'app_home')]
-    public function index(Request $request, AccountRepository $accountRepository): Response
+    public function index(Request $request, AccountRepository $accountRepository, TransactionRepository $transactionRepository): Response
     {
         if (!$this->getUser()) {
             return $this->redirectToRoute('app_login');
@@ -53,9 +54,12 @@ final class HomeController extends AbstractController
     }
  }
 
+        $lastDepositDates = $transactionRepository->getLastDepositDates();
+
         return $this->render('home/index.html.twig', [
             'accounts' => $accounts,
             'query' => $query,
+            'lastDepositDates' => $lastDepositDates,
         ]);
     }
 }

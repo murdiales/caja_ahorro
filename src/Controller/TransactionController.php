@@ -52,8 +52,10 @@ final class TransactionController extends AbstractController
             '203-Multa',
             '204-Cobro emisión libreta',
             '205-Venta',
+                    '206-Caja chica',
             '301-Pago cuota préstamo',
         '302-Pago intereses préstamo',
+                    '303-Pago Solicitud de préstamos',
             '207-Actividades sociales',
         ];
 

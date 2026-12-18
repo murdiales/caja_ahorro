@@ -126,7 +126,7 @@ final class LoanController extends AbstractController
             return $this->redirectToRoute('app_login');
         }
 
-        $pendingLoans = $loanRepository->findBy(['status' => 'SOLICITADO'], ['requestDate' => 'DESC']);
+        $pendingLoans = $loanRepository->findBy(['status' => 'SOLICITADO'], ['id' => 'DESC']);
 
         return $this->render('loan/pending.html.twig', [
             'loans' => $pendingLoans,
@@ -239,7 +239,7 @@ final class LoanController extends AbstractController
      * 3. HISTORIAL GENERAL DE PRÉSTAMOS
      */
     #[Route('/history', name: 'app_loan_history', methods: ['GET'])]
-    public function history(LoanRepository $loanRepository): Response
+    public function history(Request $request, LoanRepository $loanRepository): Response
     {
         if (!$this->getUser()) {
             return $this->redirectToRoute('app_login');
@@ -251,13 +251,13 @@ final class LoanController extends AbstractController
         ) {
 
             $loans = $loanRepository->findBy([], [
-                'requestDate' => 'DESC'
+                'id' => 'DESC'
             ]);
 
         } else {
 
             $loans = array_filter(
-                $loanRepository->findBy([], ['requestDate' => 'DESC']),
+                $loanRepository->findBy([], ['id' => 'DESC']),
                 fn($loan) => $loan->getAccount()
                     && $loan->getAccount()->getUser()
                     && $loan->getAccount()->getUser()->getId() === $this->getUser()->getId()
@@ -265,8 +265,84 @@ final class LoanController extends AbstractController
 
         }
 
+
+
+        $search = trim($request->query->get("search", ""));
+
+        if ($search !== "") {
+
+            $loans = array_filter(
+                $loans,
+                function ($loan) use ($search) {
+
+                    $search = mb_strtolower($search);
+
+                    return
+                        str_contains(
+                            mb_strtolower((string)$loan->getId()),
+                            $search
+                        )
+                        ||
+                        str_contains(
+                            mb_strtolower($loan->getNumber() ?? ""),
+                            $search
+                        )
+                        ||
+                        str_contains(
+                            mb_strtolower(
+                                $loan->getAccount()?->getAccountNumber() ?? ""
+                            ),
+                            $search
+                        )
+                        ||
+                        str_contains(
+                            mb_strtolower(
+                                trim(
+                                    ($loan->getAccount()?->getUser()?->getFirstName() ?? "")
+                                    . " " .
+                                    ($loan->getAccount()?->getUser()?->getLastName() ?? "")
+                                )
+                            ),
+                            $search
+                        );
+                }
+            );
+        }
+
+        $loanStats = [];
+
+        foreach ($loans as $loan) {
+
+            $paidInstallments = 0;
+
+            $totalInstallments = count(
+                $loan->getInstallments()
+            );
+
+            $pendingBalance = 0.0;
+
+            foreach ($loan->getInstallments() as $installment) {
+
+                if ($installment->getStatus() === 'PAGADO') {
+                    $paidInstallments++;
+                } else {
+                    $pendingBalance +=
+                        ((float)$installment->getInstallmentAmount())
+                        -
+                        ((float)($installment->getPaidAmount() ?? 0));
+                }
+            }
+
+            $loanStats[$loan->getId()] = [
+                'paidInstallments' => $paidInstallments,
+                'totalInstallments' => $totalInstallments,
+                'pendingBalance' => $pendingBalance,
+            ];
+        }
+
         return $this->render('loan/history.html.twig', [
             'loans' => $loans,
+            'loanStats' => $loanStats,
         ]);
     }
 

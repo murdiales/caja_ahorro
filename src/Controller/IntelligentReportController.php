@@ -4,6 +4,9 @@ namespace App\Controller;
 
 use App\Service\IntelligentReport\IntelligentReportService;
 use App\Service\IntelligentReport\QuestionBankService;
+use App\Service\IntelligentReport\MemberReportService;
+use App\Service\IntelligentReport\TransactionReportService;
+
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +20,9 @@ class IntelligentReportController extends AbstractController
     public function index(
         Request $request,
         IntelligentReportService $motor,
-        QuestionBankService $banco
+        QuestionBankService $banco,
+        MemberReportService $socios,
+        TransactionReportService $movimientos
     ): Response {
 
         $roles = $this->getUser()?->getRoles() ?? [];
@@ -74,7 +79,45 @@ class IntelligentReportController extends AbstractController
             } elseif ($accion === 'guardar') {
                 $mensaje = $banco->guardar($pregunta, $categoria);
             } elseif ($accion === 'consultar') {
-                $resultado = $motor->consultar($pregunta);
+                $socioId = (int) $request->request->get('socio_id', 0);
+
+                $texto = mb_strtolower($pregunta);
+
+                if (
+                    (
+                        str_contains($texto, 'movimientos') ||
+                        str_contains($texto, 'transacciones')
+                    )
+                    &&
+                    (
+                        str_contains($texto, 'socio') ||
+                        str_contains($texto, 'cuenta del socio')
+                    )
+                ) {
+                    if ($socioId <= 0) {
+                        $resultado = [
+                            'titulo' => 'Seleccione un socio',
+                            'mensaje' => 'Debe seleccionar un socio para consultar sus movimientos.'
+                        ];
+                    } elseif (!$socios->obtenerSocio($socioId)) {
+                        $resultado = [
+                            'titulo' => 'Socio no encontrado',
+                            'mensaje' => 'El socio seleccionado no tiene una cuenta registrada.'
+                        ];
+                    } else {
+                        $resultado = $movimientos->movimientosPorSocio($socioId);
+
+                        $socio = $socios->obtenerSocio($socioId);
+
+                        if ($socio) {
+                            $resultado['titulo'] =
+                                'Movimientos financieros de ' .
+                                $socio['nombre'];
+                        }
+                    }
+                } else {
+                    $resultado = $motor->consultar($pregunta);
+                }
             }
         }
 
@@ -84,6 +127,7 @@ class IntelligentReportController extends AbstractController
             'mensaje' => $mensaje,
             'categoria' => $categoria,
             'preguntasBanco' => $banco->listar(),
+            'sociosDisponibles' => $socios->listarSocios(),
             'fechaInforme' => new \DateTimeImmutable()
         ]);
     }
